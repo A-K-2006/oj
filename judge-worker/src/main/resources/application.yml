@@ -1,0 +1,57 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: judge-worker
+  config:
+    import: classpath:languages.yml
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:judge}
+    password: ${RABBITMQ_PASSWORD:judge}
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+        concurrency: 1
+        max-concurrency: 1
+        default-requeue-rejected: false
+
+judge:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    issuer: judge-auth
+  internal:
+    secret: ${INTERNAL_SECRET:dev-internal-secret}
+  services:
+    problem-url: ${PROBLEM_SERVICE_URL:http://localhost:8083}
+    submission-url: ${SUBMISSION_SERVICE_URL:http://localhost:8084}
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:judgeadmin}
+    secret-key: ${MINIO_SECRET_KEY:judgeadmin}
+    bucket: ${MINIO_BUCKET:judge-tests}
+  sandbox:
+    docker-host: ${DOCKER_HOST_OVERRIDE:unix:///var/run/docker.sock}
+    seccomp-path: ${SECCOMP_PROFILE_PATH:docker/seccomp-judge.json}
+    compile-timeout-s: 30
+    compile-memory-kb: 524288
+    run-cpus: 1.0
+    pids-limit: 64
+    work-tmpfs-mb: 64
+    tmp-tmpfs-mb: 16
+    output-cap-bytes: 1048576
+    startup-grace-ms: 500
+    stop-on-first-failure: true
+    max-attempts: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

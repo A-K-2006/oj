@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problems — Online Judge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="page">
+  <section>
+    <h2>Problems</h2>
+    <div class="filters">
+      <select id="difficulty">
+        <option value="">all difficulties</option>
+        <option>EASY</option><option>MEDIUM</option><option>HARD</option>
+      </select>
+      <input id="tag" placeholder="tag filter">
+    </div>
+    <table id="problem-table">
+      <thead><tr><th>title</th><th>difficulty</th><th>tags</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="pager" class="pager"></div>
+    <div id="problems-error" class="error" hidden></div>
+  </section>
+</main>
+<script src="core.js?v=2"></script>
+<script src="problems.js?v=2"></script>
+</body>
+</html>

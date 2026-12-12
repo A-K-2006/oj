@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problem — Online Judge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="page">
+  <section>
+    <h2 id="p-title">Problem</h2>
+    <div id="p-limits" class="muted"></div>
+    <div id="p-tags"></div>
+    <pre id="p-statement" class="statement"></pre>
+    <table id="p-samples" hidden><thead><tr><th>sample input</th><th>sample output</th></tr></thead><tbody></tbody></table>
+    <div id="problem-error" class="error" hidden></div>
+  </section>
+  <section>
+    <h2>Submit</h2>
+    <div class="filters">
+      <select id="language"><option>PYTHON3</option><option>JAVA17</option><option>CPP17</option></select>
+      <select id="contest-select" hidden></select>
+      <button id="join-btn" hidden>join contest</button>
+      <label class="contest-toggle"><input type="checkbox" id="as-contest" disabled> contest submission</label>
+      <button id="submit-btn" disabled>Submit</button>
+    </div>
+    <div id="editor-box"></div>
+    <div id="submit-error" class="error" hidden></div>
+    <h2>Live verdict</h2>
+    <div id="timeline"><span class="muted">submit to watch PENDING → RUNNING → verdict over SSE</span></div>
+    <div id="verdict-detail" class="muted"></div>
+  </section>
+  <section>
+    <h2>My submissions on this problem</h2>
+    <table id="my-subs"><thead><tr><th>id</th><th>lang</th><th>status</th><th>ms</th><th>when</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script src="core.js?v=2"></script>
+<script src="editor.js?v=2"></script>
+<script src="problem.js?v=2"></script>
+</body>
+</html>

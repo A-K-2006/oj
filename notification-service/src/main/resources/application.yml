@@ -1,0 +1,56 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/notifications_db}
+    username: ${DB_USER:judge}
+    password: ${DB_PASSWORD:judge}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  mvc:
+    async:
+      request-timeout: -1
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:judge}
+    password: ${RABBITMQ_PASSWORD:judge}
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        default-requeue-rejected: false
+
+judge:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    issuer: judge-auth
+  internal:
+    secret: ${INTERNAL_SECRET:dev-internal-secret}
+  services:
+    submission-url: ${SUBMISSION_SERVICE_URL:http://localhost:8084}
+    leaderboard-url: ${LEADERBOARD_SERVICE_URL:http://localhost:8086}
+    contest-url: ${CONTEST_SERVICE_URL:http://localhost:8085}
+    user-url: ${USER_SERVICE_URL:http://localhost:8081}
+  sse:
+    heartbeat-ms: ${SSE_HEARTBEAT_MS:15000}
+    max-emitters-per-user: 5
+    contest-grace-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus

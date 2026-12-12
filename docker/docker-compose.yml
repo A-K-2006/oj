@@ -1,0 +1,346 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: judge
+      POSTGRES_PASSWORD: judge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U judge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  user-service:
+    build:
+      context: ..
+      dockerfile: user-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/users_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      AUTH_SERVICE_URL: http://auth-service:8082
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+      SPRING_PROFILES_ACTIVE: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    # Upstream minio/minio was pulled from Docker Hub; bitnamilegacy ships the same
+    # MinIO server (2025.7.23), frozen but pullable. Data dir differs from upstream.
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    environment:
+      MINIO_ROOT_USER: judgeadmin
+      MINIO_ROOT_PASSWORD: judgeadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: judge
+      RABBITMQ_DEFAULT_PASS: judge
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+      - "15692:15692"
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+      - ./rabbitmq-enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: auth-service/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/auth_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      USER_SERVICE_URL: http://user-service:8081
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  problem-service:
+    build:
+      context: ..
+      dockerfile: problem-service/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/problems_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: judgeadmin
+      MINIO_SECRET_KEY: judgeadmin
+      MINIO_BUCKET: judge-tests
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  submission-service:
+    build:
+      context: ..
+      dockerfile: submission-service/Dockerfile
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/submissions_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: judge
+      RABBITMQ_PASSWORD: judge
+      PROBLEM_SERVICE_URL: http://problem-service:8083
+      CONTEST_SERVICE_URL: http://contest-service:8085
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      problem-service:
+        condition: service_started
+
+  contest-service:
+    build:
+      context: ..
+      dockerfile: contest-service/Dockerfile
+    ports:
+      - "8085:8085"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/contests_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      PROBLEM_SERVICE_URL: http://problem-service:8083
+      LEADERBOARD_SERVICE_URL: http://leaderboard-service:8086
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      problem-service:
+        condition: service_started
+
+  leaderboard-service:
+    build:
+      context: ..
+      dockerfile: leaderboard-service/Dockerfile
+    ports:
+      - "8086:8086"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/leaderboard_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: judge
+      RABBITMQ_PASSWORD: judge
+      CONTEST_SERVICE_URL: http://contest-service:8085
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      contest-service:
+        condition: service_started
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: notification-service/Dockerfile
+    # port range so --scale notification-service=2 maps 8087 and 8088 for the fan-out gate
+    ports:
+      - "8087-8088:8087"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/notifications_db
+      DB_USER: judge
+      DB_PASSWORD: judge
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: judge
+      RABBITMQ_PASSWORD: judge
+      SUBMISSION_SERVICE_URL: http://submission-service:8084
+      LEADERBOARD_SERVICE_URL: http://leaderboard-service:8086
+      CONTEST_SERVICE_URL: http://contest-service:8085
+      USER_SERVICE_URL: http://user-service:8081
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+      INTERNAL_SECRET: dev-internal-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      submission-service:
+        condition: service_started
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      USER_SERVICE_URL: http://user-service:8081
+      AUTH_SERVICE_URL: http://auth-service:8082
+      PROBLEM_SERVICE_URL: http://problem-service:8083
+      SUBMISSION_SERVICE_URL: http://submission-service:8084
+      CONTEST_SERVICE_URL: http://contest-service:8085
+      LEADERBOARD_SERVICE_URL: http://leaderboard-service:8086
+      NOTIFICATION_SERVICE_URL: http://notification-service:8087
+      JWT_SECRET: dev-only-jwt-secret-change-me-0123456789abcdef
+    depends_on:
+      redis:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      auth-service:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  judge-worker:
+    build:
+      context: ..
+      dockerfile: judge-worker/Dockerfile
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./seccomp-judge.json:/app/seccomp-judge.json:ro
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: judge
+      RABBITMQ_PASSWORD: judge
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: judgeadmin
+      MINIO_SECRET_KEY: judgeadmin
+      MINIO_BUCKET: judge-tests
+      PROBLEM_SERVICE_URL: http://problem-service:8083
+      SUBMISSION_SERVICE_URL: http://submission-service:8084
+      INTERNAL_SECRET: dev-internal-secret
+      SECCOMP_PROFILE_PATH: /app/seccomp-judge.json
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      problem-service:
+        condition: service_started
+      submission-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  prometheus:
+    image: prom/prometheus:v2.53.1
+    # dev-only: Docker SD needs the docker socket (root:docker 0660); the image's
+    # default nobody user gets permission denied. Socket access is root-equivalent
+    # anyway — same trust decision as judge-worker's socket mount.
+    user: root
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  grafana:
+    image: grafana/grafana:11.1.4
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      # dev-only: lets the gate query provisioned dashboards without a login session
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  miniodata:
+  rabbitdata:

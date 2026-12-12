@@ -1,0 +1,59 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: submission-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/submissions_db}
+    username: ${DB_USER:judge}
+    password: ${DB_PASSWORD:judge}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:judge}
+    password: ${RABBITMQ_PASSWORD:judge}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        default-requeue-rejected: false
+
+judge:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    issuer: judge-auth
+  internal:
+    secret: ${INTERNAL_SECRET:dev-internal-secret}
+  services:
+    problem-url: ${PROBLEM_SERVICE_URL:http://localhost:8083}
+    contest-url: ${CONTEST_SERVICE_URL:http://localhost:8085}
+  submissions:
+    cooldown-seconds: ${SUBMIT_COOLDOWN_SECONDS:5}
+    max-code-bytes: 65536
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    poll-ms: 250
+    batch-size: 50
+    confirm-timeout-ms: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

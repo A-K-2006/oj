@@ -1,0 +1,303 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 5s
+      routes:
+        - id: internal-block
+          uri: no://op
+          order: -100
+          predicates:
+            - Path=/internal/**
+          filters:
+            - SetStatus=404
+
+        # SSE: stream token is the credential — no JWT filter requirement, no breaker,
+        # response-timeout disabled (negative) so the 15s heartbeat keeps the stream alive
+        - id: submission-sse
+          uri: ${judge.gateway.notification-url}
+          order: -90
+          predicates:
+            - Path=/api/submissions/*/events
+            - Method=GET
+          metadata:
+            response-timeout: -1
+            auth: sse
+        - id: user-sse
+          uri: ${judge.gateway.notification-url}
+          order: -89
+          predicates:
+            - Path=/api/users/me/events
+            - Method=GET
+          metadata:
+            response-timeout: -1
+            auth: sse
+        - id: standings-stream
+          uri: ${judge.gateway.notification-url}
+          order: -88
+          predicates:
+            - Path=/api/contests/*/standings/stream
+            - Method=GET
+          metadata:
+            response-timeout: -1
+            auth: sse
+
+        - id: notifications
+          uri: ${judge.gateway.notification-url}
+          order: -80
+          predicates:
+            - Path=/api/users/me/notifications/**
+          metadata:
+            auth: required
+          filters:
+            - &rate-limit
+              name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                rate-limiter: "#{@tieredRateLimiter}"
+            - name: CircuitBreaker
+              args:
+                name: notificationService
+                fallbackUri: forward:/fallback
+
+        - id: user-me
+          uri: ${judge.gateway.user-url}
+          order: -70
+          predicates:
+            - Path=/api/users/me
+            - Method=GET,PATCH
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: userService
+                fallbackUri: forward:/fallback
+        - id: users-public
+          uri: ${judge.gateway.user-url}
+          order: -60
+          predicates:
+            - Path=/api/users/register,/api/users/verify-email,/api/users/password-reset/**
+            - Method=POST
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: userService
+                fallbackUri: forward:/fallback
+
+        - id: auth-stream-token
+          uri: ${judge.gateway.auth-url}
+          order: -50
+          predicates:
+            - Path=/api/auth/stream-token
+            - Method=POST
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: authService
+                fallbackUri: forward:/fallback
+        - id: auth-public
+          uri: ${judge.gateway.auth-url}
+          order: -40
+          predicates:
+            - Path=/api/auth/login,/api/auth/refresh,/api/auth/logout
+            - Method=POST
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: authService
+                fallbackUri: forward:/fallback
+
+        - id: standings-live
+          uri: ${judge.gateway.leaderboard-url}
+          order: -30
+          predicates:
+            - Path=/api/contests/*/standings/live
+            - Method=GET
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: leaderboardService
+                fallbackUri: forward:/fallback
+        - id: contest-register
+          uri: ${judge.gateway.contest-url}
+          order: -20
+          predicates:
+            - Path=/api/contests/*/register
+            - Method=POST
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: contestService
+                fallbackUri: forward:/fallback
+        - id: contests-public
+          uri: ${judge.gateway.contest-url}
+          order: -10
+          predicates:
+            - Path=/api/contests,/api/contests/*,/api/contests/*/standings
+            - Method=GET
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: contestService
+                fallbackUri: forward:/fallback
+        - id: contests-write
+          uri: ${judge.gateway.contest-url}
+          order: -5
+          predicates:
+            - Path=/api/contests
+            - Method=POST
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: contestService
+                fallbackUri: forward:/fallback
+
+        # exact-depth public reads: /** would anonymously expose test-sets paths at the edge
+        - id: problems-public
+          uri: ${judge.gateway.problem-url}
+          order: 0
+          predicates:
+            - Path=/api/problems,/api/problems/*
+            - Method=GET
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: problemService
+                fallbackUri: forward:/fallback
+        - id: problems-write
+          uri: ${judge.gateway.problem-url}
+          order: 10
+          predicates:
+            - Path=/api/problems/**
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: problemService
+                fallbackUri: forward:/fallback
+
+        - id: submissions
+          uri: ${judge.gateway.submission-url}
+          order: 20
+          predicates:
+            - Path=/api/submissions/**
+          metadata:
+            auth: required
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: submissionService
+                fallbackUri: forward:/fallback
+
+        # dev-only endpoint: user-service guards it with @Profile("dev"); routing it here
+        # unconditionally is safe (404 from the service outside dev) and avoids a
+        # profile-specific route list replacing the whole table
+        - id: dev-tokens
+          uri: ${judge.gateway.user-url}
+          order: 30
+          predicates:
+            - Path=/api/dev/**
+          filters:
+            - *rate-limit
+            - name: CircuitBreaker
+              args:
+                name: userService
+                fallbackUri: forward:/fallback
+
+judge:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    issuer: judge-auth
+  gateway:
+    user-url: ${USER_SERVICE_URL:http://localhost:8081}
+    auth-url: ${AUTH_SERVICE_URL:http://localhost:8082}
+    problem-url: ${PROBLEM_SERVICE_URL:http://localhost:8083}
+    submission-url: ${SUBMISSION_SERVICE_URL:http://localhost:8084}
+    contest-url: ${CONTEST_SERVICE_URL:http://localhost:8085}
+    leaderboard-url: ${LEADERBOARD_SERVICE_URL:http://localhost:8086}
+    notification-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+    instances:
+      userService:
+        baseConfig: default
+      authService:
+        baseConfig: default
+      problemService:
+        baseConfig: default
+      submissionService:
+        baseConfig: default
+      contestService:
+        baseConfig: default
+      leaderboardService:
+        baseConfig: default
+      notificationService:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        # resilience4j's default is 1s — healthy calls over 1s would trip the breaker
+        timeoutDuration: 5s
+        cancelRunningFuture: true
+    instances:
+      userService:
+        baseConfig: default
+      authService:
+        baseConfig: default
+      problemService:
+        baseConfig: default
+      submissionService:
+        baseConfig: default
+      contestService:
+        baseConfig: default
+      leaderboardService:
+        baseConfig: default
+      notificationService:
+        baseConfig: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,gateway,prometheus

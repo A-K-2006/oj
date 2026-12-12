@@ -1,0 +1,26 @@
+judge:
+  languages:
+    CPP17:
+      image: judge-cpp17:latest
+      source-file: sol.cpp
+      compile-cmd: "g++ -O2 -std=c++17 -o /work/sol /work/sol.cpp"
+      artifacts: ["sol"]
+      run-cmd: "/work/sol"
+      time-multiplier: 1.0
+      memory-multiplier: 1.0
+    JAVA17:
+      image: judge-java17:latest
+      source-file: Main.java
+      compile-cmd: "javac -d /work /work/Main.java"
+      artifacts: ["*.class"]
+      run-cmd: "java -XX:-UsePerfData -cp /work Main"
+      time-multiplier: 3.0
+      memory-multiplier: 2.0
+    PYTHON3:
+      image: judge-python3:latest
+      source-file: sol.py
+      compile-cmd: "python -m py_compile /work/sol.py"
+      artifacts: ["sol.py"]
+      run-cmd: "python /work/sol.py"
+      time-multiplier: 1.0
+      memory-multiplier: 1.0

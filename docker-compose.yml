@@ -1,0 +1,6 @@
+# Root entrypoint so `docker compose up -d` works from the repo root.
+# name keeps the project identical to `cd docker && docker compose up`
+# (same containers, network, and pgdata/miniodata/rabbitdata volumes).
+name: docker
+include:
+  - path: docker/docker-compose.yml

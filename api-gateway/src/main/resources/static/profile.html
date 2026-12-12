@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile — Online Judge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="page">
+  <section>
+    <h2>Profile</h2>
+    <div id="me-box" class="form-grid"></div>
+    <div id="profile-error" class="error" hidden></div>
+  </section>
+  <section id="verify-section" hidden>
+    <h2>Verify email</h2>
+    <div class="form-grid">
+      <label>token</label><input id="verify-token" placeholder="verification token">
+    </div>
+    <div class="form-actions">
+      <button id="verify-dev">fetch dev token</button>
+      <button id="verify-btn">Verify</button>
+    </div>
+    <div class="muted">Dev mode delivers tokens via the dev mailbox endpoint (ADR-14), not SMTP.</div>
+  </section>
+  <section>
+    <h2>Change password</h2>
+    <div class="form-grid">
+      <label>reset token</label><input id="reset-token" placeholder="request a reset first">
+      <label>new password</label><input id="reset-pass" type="password" placeholder="8-72 chars">
+    </div>
+    <div class="form-actions">
+      <button id="reset-request">Request reset token</button>
+      <button id="reset-dev">fetch dev token</button>
+      <button id="reset-confirm" disabled>Set new password</button>
+    </div>
+    <div class="muted">Confirming revokes all sessions; you will be logged out.</div>
+  </section>
+  <section>
+    <div class="form-actions"><button id="logout-btn">Log out</button></div>
+  </section>
+</main>
+<script src="core.js?v=2"></script>
+<script src="profile.js?v=2"></script>
+</body>
+</html>

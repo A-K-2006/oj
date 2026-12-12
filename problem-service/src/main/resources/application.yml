@@ -1,0 +1,43 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: problem-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/problems_db}
+    username: ${DB_USER:judge}
+    password: ${DB_PASSWORD:judge}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  servlet:
+    multipart:
+      max-file-size: 32MB
+      max-request-size: 33MB
+
+judge:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-ttl: 15m
+    issuer: judge-auth
+  internal:
+    secret: ${INTERNAL_SECRET:dev-internal-secret}
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:judgeadmin}
+    secret-key: ${MINIO_SECRET_KEY:judgeadmin}
+    bucket: ${MINIO_BUCKET:judge-tests}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Judge — live demo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Online Judge <span class="sub">submit → sandbox → verdict, live over SSE</span></h1>
+  <div id="auth">
+    <form id="auth-form">
+      <input id="email" type="email" placeholder="email" required>
+      <input id="username" placeholder="username (register only)">
+      <input id="password" type="password" placeholder="password" required minlength="8">
+      <button type="submit" id="login-btn">Log in</button>
+      <button type="button" id="register-btn">Register</button>
+    </form>
+    <div id="whoami" hidden></div>
+  </div>
+</header>
+
+<main>
+  <section id="col-problem">
+    <h2>Problems</h2>
+    <div id="problem-list" class="chips"></div>
+    <div id="problem-detail">
+      <h3 id="p-title">Select a problem</h3>
+      <div id="p-limits" class="muted"></div>
+      <pre id="p-statement" class="statement"></pre>
+      <table id="p-samples" hidden><thead><tr><th>input</th><th>output</th></tr></thead><tbody></tbody></table>
+    </div>
+    <h2>Submit</h2>
+    <div class="editor-bar">
+      <select id="language">
+        <option value="PYTHON3">Python 3</option>
+        <option value="JAVA17">Java 17</option>
+        <option value="CPP17">C++17</option>
+      </select>
+      <label class="contest-toggle"><input type="checkbox" id="as-contest" disabled> contest submission</label>
+      <button id="submit-btn" disabled>Submit</button>
+    </div>
+    <textarea id="code" spellcheck="false" placeholder="log in and pick a problem"></textarea>
+    <div id="submit-error" class="error" hidden></div>
+  </section>
+
+  <section id="col-run">
+    <h2>Live verdict <span class="muted">(per-submission SSE)</span></h2>
+    <div id="timeline"><span class="muted">submit something to watch PENDING → RUNNING → verdict</span></div>
+    <div id="verdict-detail" class="muted"></div>
+    <h2>My submissions</h2>
+    <table id="history"><thead><tr><th>id</th><th>lang</th><th>status</th><th>ms</th><th>when</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="col-contest">
+    <h2>Contest</h2>
+    <div id="contest-info" class="muted">loading…</div>
+    <button id="join-btn" hidden>Join contest</button>
+    <h2>Live standings <span class="muted">(SSE push)</span></h2>
+    <table id="standings"><thead><tr><th>#</th><th>user</th><th>solved</th><th>penalty</th></tr></thead><tbody></tbody></table>
+    <h2>SSE event log</h2>
+    <pre id="event-log"></pre>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Online Judge</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<header id="site-header"></header>
+<main class="page">
+  <div id="admin-gate"></div>
+  <div id="admin-body" hidden>
+    <section>
+      <h2>Create problem</h2>
+      <div class="form-grid">
+        <label>slug</label><input id="np-slug" placeholder="lowercase-dashes, 3-80 chars">
+        <label>title</label><input id="np-title">
+        <label>difficulty</label><select id="np-diff"><option>EASY</option><option>MEDIUM</option><option>HARD</option></select>
+        <label>time limit ms</label><input id="np-time" type="number" value="2000">
+        <label>memory limit KiB</label><input id="np-mem" type="number" value="262144">
+        <label>comparison</label><select id="np-cmp"><option>EXACT</option><option>TOKEN</option></select>
+        <label>tags (comma sep)</label><input id="np-tags">
+        <label>published</label><input id="np-pub" type="checkbox" checked>
+        <label>statement (md)</label><textarea id="np-stmt" rows="5"></textarea>
+      </div>
+      <div class="form-actions"><button id="np-create">Create problem</button></div>
+      <div id="np-error" class="error" hidden></div>
+    </section>
+    <section>
+      <h2>Edit problem / test sets</h2>
+      <div class="filters">
+        <input id="ep-slug" placeholder="problem slug (admin sees unpublished)">
+        <button id="ep-load">Load</button>
+      </div>
+      <div id="ep-form" hidden>
+        <div class="form-grid">
+          <label>title</label><input id="ep-title">
+          <label>difficulty</label><select id="ep-diff"><option>EASY</option><option>MEDIUM</option><option>HARD</option></select>
+          <label>time limit ms</label><input id="ep-time" type="number">
+          <label>memory limit KiB</label><input id="ep-mem" type="number">
+          <label>published</label><input id="ep-pub" type="checkbox">
+          <label>statement (md)</label><textarea id="ep-stmt" rows="5"></textarea>
+        </div>
+        <div class="form-actions"><button id="ep-save">Save changes (PUT)</button></div>
+        <h2>Test sets</h2>
+        <div class="filters">
+          <input id="ts-file" type="file" accept=".zip">
+          <label>samples</label><input id="ts-samples" type="number" value="1" min="0" style="width:70px">
+          <button id="ts-upload">Upload zip</button>
+        </div>
+        <table id="ts-table"><thead><tr><th>version</th><th>tests</th><th>checksum</th><th>active</th><th>created</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div id="ep-error" class="error" hidden></div>
+    </section>
+    <section>
+      <h2>Create contest</h2>
+      <div class="form-grid">
+        <label>name</label><input id="nc-name">
+        <label>start</label><input id="nc-start" type="datetime-local">
+        <label>end</label><input id="nc-end" type="datetime-local">
+        <label>freeze minutes</label><input id="nc-freeze" type="number" value="0" min="0">
+      </div>
+      <div id="nc-problems" class="filters"></div>
+      <div class="form-actions"><button id="nc-create">Create contest</button></div>
+      <div id="nc-error" class="error" hidden></div>
+    </section>
+  </div>
+</main>
+<script src="core.js?v=2"></script>
+<script src="admin.js?v=2"></script>
+</body>
+</html>

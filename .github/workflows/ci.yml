@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # worker integration tests run real sandbox containers
+      - name: Build judge language images
+        run: bash scripts/build-judge-images.sh
+
+      # Testcontainers needs Docker — preinstalled on ubuntu-latest runners
+      - name: Build and test
+        run: mvn -B -ntp verify
+
+      - name: Build service images
+        run: docker compose -f docker/docker-compose.yml build
